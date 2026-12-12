@@ -304,18 +304,32 @@ class Order extends CI_Controller
     }
     public function printAll($id)
     {
-        $mpdf = new \Mpdf\Mpdf(['mode' => 'utf-8', 'format' => [74, 105]]);
-
-        $where = array('id_so' => $id);
         $this->db->select('a.berat_js,a.shipment_id,a.id_so,a.shipper,a.tree_shipper,a.tree_consignee,a.consigne,a.destination,a.city_consigne,a.state_consigne,a.city_shipper,a.koli,a.is_weight_print,a.state_shipper,a.signature,a.created_at,a.sender,a.tgl_pickup, b.service_name, b.prefix');
         $this->db->from('tbl_shp_order a');
-        $this->db->join('tb_service_type b', 'a.service_type=b.code');
+        $this->db->join('tb_service_type b', 'a.service_type=b.code', 'left');
         $this->db->where('a.id_so', $id);
         $this->db->where('a.deleted', 0);
         $data['orders'] = $this->db->get()->result_array();
-        $data = $this->load->view('shipper/v_cetak_all', $data, TRUE);
-        $mpdf->WriteHTML($data);
-        $mpdf->Output();
+
+        // Tanpa GROUP BY/GROUP_CONCAT: aman di MySQL 5.7 ONLY_FULL_GROUP_BY
+        $no_do = array();
+        $shipment_ids = array_column($data['orders'], 'shipment_id');
+        if (!empty($shipment_ids)) {
+            $rows = $this->db->select('shipment_id, no_do')
+                ->where_in('shipment_id', $shipment_ids)
+                ->get('tbl_no_do')
+                ->result_array();
+            foreach ($rows as $row) {
+                $no_do[$row['shipment_id']][] = $row['no_do'];
+            }
+            foreach ($data['orders'] as &$order) {
+                $order['no_do'] = isset($no_do[$order['shipment_id']]) ? implode('/', $no_do[$order['shipment_id']]) : '';
+            }
+            unset($order);
+        }
+
+        // Render HTML, barcode & QR digambar di browser (tanpa mPDF)
+        $this->load->view('shipper/v_cetak_all_js', $data);
     }
     public function barcode($id)
     {
