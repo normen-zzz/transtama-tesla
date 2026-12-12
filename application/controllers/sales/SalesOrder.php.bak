@@ -3,9 +3,12 @@ defined('BASEPATH') or exit('No direct script access allowed');
 date_default_timezone_set('Asia/Jakarta');
 setlocale(LC_TIME, "id_ID.UTF8");
 
+
+
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Reader\Csv;
-use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx as ReaderXlsx;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class SalesOrder extends CI_Controller
@@ -34,6 +37,9 @@ class SalesOrder extends CI_Controller
     {
         $id_atasan = $this->session->userdata('id_atasan');
         // kalo dia atasan sales
+        $data['shipperPtp'] = $this->db->get_where('customer_ptp', ['is_deleted' => 0]);
+        $data['via'] = $this->db->query('SELECT a.id_airlines, c.name_airlines FROM sell_ptp a JOIN airlines_ptp c ON a.id_airlines = c.id_airlines WHERE a.is_deleted = 0 GROUP BY a.id_airlines');
+       
         if ($id_atasan == 0 || $id_atasan == NULL) {
             $this->db->select('a.*,b.nama_user');
             $this->db->from('tbl_so a');
@@ -250,9 +256,9 @@ class SalesOrder extends CI_Controller
                 $pesan = "Hallo Cs dan Ops, ada pickup dari *$shipper* $pesanDestination $pesanPickUp *$service* tanggal *$tgl_pickup* jam *$time* dengan moda $pu_moda dengan jenis barang $commodity. Catatan : $note. *Sales : $sales*";
                 // kirim wa
                 $this->wa->pickup('+6285697780467', "$pesan"); //Nomor Norman IT
-                $this->wa->pickup('+6281293753199', "$pesan"); //Nomor Bu Lili CS
+                
                 $this->wa->pickup('+6285894438583', "$pesan"); //Mba Yunita  CS
-                $this->wa->pickup('+6281212603705', "$pesan"); //Mas Ali OPS
+              
                 $this->wa->pickup('+6281398433940', "$pesan"); //Sarwan OPS
 
 
@@ -349,9 +355,9 @@ class SalesOrder extends CI_Controller
     //             $pesan = "Hallo Cs dan Ops, ada pickup dari *$shipper* $pesanDestination $pesanPickUp *$service* tanggal *$tgl_pickup* jam *$time* dengan moda $pu_moda dengan jenis barang $commodity. Catatan : $note. *Sales : $sales*";
     //             // kirim wa
     //             $this->wa->pickup('+6285697780467', "$pesan"); //Nomor Norman IT
-    //             $this->wa->pickup('+6281293753199', "$pesan"); //Nomor Bu Lili CS
+    //             
     //             $this->wa->pickup('+6285894438583', "$pesan"); //Mba Yunita  CS
-    //             $this->wa->pickup('+6281212603705', "$pesan"); //Mas Ali OPS
+    //           
     //             $this->wa->pickup('+6281398433940', "$pesan"); //Sarwan OPS
     //             $random = random_string('numeric', 8);
 
@@ -784,9 +790,9 @@ class SalesOrder extends CI_Controller
 
         // kirim wa
         $this->wa->pickup('+6285697780467', '*REVISI REQUEST PICKUP* \r\n\r\n' . $pesan1 . '\r\n\r\n' . $pesan2); //Nomor Norman IT
-        $this->wa->pickup('+6281293753199', '*REVISI REQUEST PICKUP* \r\n\r\n' . $pesan1 . '\r\n\r\n' . $pesan2); //Nomor Bu Lili CS
+        
         $this->wa->pickup('+6285894438583', '*REVISI REQUEST PICKUP* \r\n\r\n' . $pesan1 . '\r\n\r\n' . $pesan2); //Mba Yunita  CS
-        $this->wa->pickup('+6281212603705', '*REVISI REQUEST PICKUP* \r\n\r\n' . $pesan1 . '\r\n\r\n' . $pesan2); //Mas Ali OPS
+      
         $this->wa->pickup('+6285777396665', '*REVISI REQUEST PICKUP* \r\n\r\n' . $pesan1 . '\r\n\r\n' . $pesan2); //AMEL  CS
         $this->wa->pickup('+6281398433940', '*REVISI REQUEST PICKUP* \r\n\r\n' . $pesan1 . '\r\n\r\n' . $pesan2); //Sarwan OPS
 
@@ -1032,8 +1038,7 @@ class SalesOrder extends CI_Controller
         // no bu sri
         $this->wa->pickup('+6285697780467', "$pesan");
         $this->wa->pickup('+62818679758', "$pesan");
-        //No Raga
-        $this->wa->pickup('+6287776150830', "$pesan");
+
 
         $this->session->set_flashdata('message', '<div class="alert
         alert-success" role="alert">Success Approve</div>');
@@ -1065,21 +1070,40 @@ class SalesOrder extends CI_Controller
     }
     public function detail($id)
     {
+          $so = $this->db->get_where('tbl_so', ['id_so' => $id])->row_array();
         $data['title'] = 'Detail Sales Order';
         $detailrequest = $this->db->get_where('detailrequest_price', ['id_so' => $id]);
         if ($detailrequest) {
             $data['detailrequest'] = $detailrequest->row_array();
         }
-        $data['p'] = $this->db->get_where('tbl_so', ['id_so' => $id])->row_array();
+        $data['p'] = $so;
         $data['request_aktivasi'] = $this->db->get_where('tbl_aktivasi_so', ['id_so' => $id])->row_array();
         $data['service'] = $this->db->get('tb_service_type')->result_array();
         $data['moda'] = $this->db->get('tbl_moda')->result_array();
         $data['packing'] = $this->db->get('tbl_packing')->result_array();
         $data['shipment2'] =  $this->order->orderBySoSales($id)->result_array();
+         if ($so['pickup_by'] != NULL) {
+            $data['driver'] = $this->db->query("SELECT nama_user FROM tb_user WHERE id_user = " . $so['pickup_by'])->row_array();
+        }
         // var_dump($data['request_aktivasi']);
         // die;
 
         $this->backend->display('sales/v_detail_order', $data);
+    }
+    // getDataShipment
+    public function getDataShipment()
+    {
+        $id = $this->input->post('id');
+        $data = $this->order->dataShipment($id)->row_array();
+        echo json_encode($data);
+    }
+
+    // getDataRevisiSo
+    public function getDataRevisiSo()
+    {
+        $id = $this->input->post('id');
+        $data = $this->order->dataRevisiSo($id)->row_array();
+        echo json_encode($data);
     }
     public function cancel($id)
     {
@@ -1101,10 +1125,10 @@ class SalesOrder extends CI_Controller
         $data['moda'] = $this->db->get('tbl_moda')->result_array();
         $data['packing'] = $this->db->get('tbl_packing')->result_array();
         $data['p'] = $this->db->get_where('tbl_so', ['id_so' => $id])->row_array();
-        $dataDo = $this->db->get_where('do_requestpickup',['id_so' => $id]);
+        $dataDo = $this->db->get_where('do_requestpickup', ['id_so' => $id]);
         if ($dataDo) {
             $data['do'] = $dataDo;
-        } else{
+        } else {
             $data['do'] = NULL;
         }
         $this->backend->display('sales/v_edit_order', $data);
@@ -1113,62 +1137,71 @@ class SalesOrder extends CI_Controller
     public function export($id_so)
     {
         $detail = $this->db->get_where('tbl_so', ['id_so' => $id_so])->row_array();
-        $shipments = $this->db->get_where('tbl_shp_order', ['id_so' => $id_so])->result_array();
+        // $shipments = $this->db->get_where('tbl_shp_order', ['id_so' => $id_so])->result_array();
+        $shipments = $this->db->query("SELECT * FROM tbl_shp_order WHERE id_so = '$id_so' AND deleted = 0 ORDER BY id DESC")->result_array();
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setCellValue('A1', 'Shipment ID');
-        $sheet->setCellValue('B1', 'Shipper');
-        $sheet->setCellValue('C1', 'Consignee');
-        $sheet->setCellValue('D1', 'Freight/Kg');
-        $sheet->setCellValue('E1', 'Special Freight/Kg');
-        $sheet->setCellValue('F1', 'Packing');
-        $sheet->setCellValue('G1', 'Insurance');
-        $sheet->setCellValue('H1', 'Surcharge');
-        $sheet->setCellValue('I1', 'Discount');
-        $sheet->setCellValue('J1', 'Commision (%) ex. 10');
-        $sheet->setCellValue('K1', 'Special Commision');
-        $sheet->setCellValue('L1', 'Others');
-        $sheet->setCellValue('M1', 'Note');
-        $sheet->setCellValue('N1', 'PIC Invoice');
-        $sheet->setCellValue('O1', 'City');
-        $sheet->setCellValue('P1', 'Weight');
-        $sheet->setCellValue('Q1', 'Pickup Poin');
+        $sheet->setCellValue('A1', 'ID(JANGAN DIUBAH)');
+        $sheet->setCellValue('B1', 'Shipment ID (JANGAN DIUBAH)');
+        $sheet->setCellValue('C1', 'Shipper');
+        $sheet->setCellValue('D1', 'Consignee');
+        $sheet->setCellValue('E1', 'Freight/Kg');
+        $sheet->setCellValue('F1', 'Special Freight/Kg');
+        $sheet->setCellValue('G1', 'Packing');
+        $sheet->setCellValue('H1', 'Insurance');
+        $sheet->setCellValue('I1', 'Surcharge');
+        $sheet->setCellValue('J1', 'Discount');
+        $sheet->setCellValue('K1', 'Commision (%) ex. 10');
+        $sheet->setCellValue('L1', 'Special Commision');
+        $sheet->setCellValue('M1', 'Others');
+        $sheet->setCellValue('N1', 'Note');
+        $sheet->setCellValue('O1', 'PIC Invoice');
+        $sheet->setCellValue('P1', 'City');
+        $sheet->setCellValue('Q1', 'Weight');
+        $sheet->setCellValue('R1', 'Pickup Poin');
+       
+
 
         $no = 1;
         $x = 2;
         foreach ($shipments as $row) {
-            $sheet->setCellValue('A' . $x, $row['shipment_id'])->getColumnDimension('A')
+            $sheet->setCellValue('A' . $x, $row['id'])->getColumnDimension('A')
                 ->setAutoSize(true);
-            $sheet->setCellValue('B' . $x, $row['shipper'])->getColumnDimension('B')
+            $sheet->setCellValue('B' . $x, $row['shipment_id'])->getColumnDimension('B')
                 ->setAutoSize(true);
-            $sheet->setCellValue('C' . $x, $row['consigne'])->getColumnDimension('C')
+            $sheet->setCellValue('C' . $x, $row['shipper'])->getColumnDimension('C')
                 ->setAutoSize(true);
-            $sheet->setCellValue('D' . $x, $row['freight_kg'])->getColumnDimension('D')
+            $sheet->setCellValue('D' . $x, $row['consigne'])->getColumnDimension('D')
                 ->setAutoSize(true);
-            $sheet->setCellValue('E' . $x, $row['special_freight'])->getColumnDimension('E')
+            $sheet->setCellValue('E' . $x, $row['freight_kg'])->getColumnDimension('E')
                 ->setAutoSize(true);
-            $sheet->setCellValue('F' . $x, $row['packing'])->getColumnDimension('F')
+            $sheet->setCellValue('F' . $x, $row['special_freight'])->getColumnDimension('F')
                 ->setAutoSize(true);
-            $sheet->setCellValue('G' . $x, $row['insurance'])->getColumnDimension('G')
+            $sheet->setCellValue('G' . $x, $row['packing'])->getColumnDimension('G')
                 ->setAutoSize(true);
-            $sheet->setCellValue('H' . $x, $row['surcharge'])->getColumnDimension('H')
+            $sheet->setCellValue('H' . $x, $row['insurance'])->getColumnDimension('H')
                 ->setAutoSize(true);
-            $sheet->setCellValue('I' . $x, $row['disc'])->getColumnDimension('I')
+            $sheet->setCellValue('I' . $x, $row['surcharge'])->getColumnDimension('I')
                 ->setAutoSize(true);
-            $sheet->setCellValue('J' . $x, $row['cn'] * 100)->getColumnDimension('J')
+            $sheet->setCellValue('J' . $x, $row['disc'])->getColumnDimension('J')
                 ->setAutoSize(true);
-            $sheet->setCellValue('K' . $x, $row['specialcn'] * 100)->getColumnDimension('J')
+            $sheet->setCellValue('K' . $x, $row['cn'] * 100)->getColumnDimension('K')
                 ->setAutoSize(true);
-            $sheet->setCellValue('L' . $x, $row['others'])->getColumnDimension('K')
+            $sheet->setCellValue('L' . $x, $row['specialcn'] * 100)->getColumnDimension('L')
                 ->setAutoSize(true);
-            $sheet->setCellValue('M' . $x, $row['so_note']);
-            $sheet->setCellValue('N' . $x, $row['pic_invoice'])->getColumnDimension('M')
+            $sheet->setCellValue('M' . $x, $row['others'])->getColumnDimension('M')
                 ->setAutoSize(true);
-            $sheet->setCellValue('O' . $x, $row['city_consigne'])->getColumnDimension('N')
+            $sheet->setCellValue('N' . $x, $row['so_note']) ->getColumnDimension('N')
                 ->setAutoSize(true);
-            $sheet->setCellValue('P' . $x, $row['berat_js']);
-            $sheet->setCellValue('Q' . $x, $detail['pu_poin'])->getColumnDimension('P')
+            $sheet->setCellValue('O' . $x, $row['pic_invoice'])->getColumnDimension('O')
                 ->setAutoSize(true);
+            $sheet->setCellValue('P' . $x, $row['city_consigne'])->getColumnDimension('P')
+                ->setAutoSize(true);
+            $sheet->setCellValue('Q' . $x, $row['berat_js'])->getColumnDimension('Q')
+                ->setAutoSize(true);
+            $sheet->setCellValue('R' . $x, $detail['pu_poin'])->getColumnDimension('R')
+                ->setAutoSize(true);
+           
             $x++;
         }
         $filename = "sales order $detail[shipper]";
@@ -1181,6 +1214,103 @@ class SalesOrder extends CI_Controller
         $writer->save('php://output');
         exit;
     }
+    public function import2()
+    {
+        // from file excel 
+        $this->db->trans_start();
+        try {
+            $file = $_FILES['upload_file']['name'];
+            $ext = pathinfo($file, PATHINFO_EXTENSION);
+            if ($ext == 'csv') {
+                $reader = new Csv();
+            } else {
+                $reader = new ReaderXlsx();
+            }
+            $reader->setReadDataOnly(true);
+            $spreadsheet = $reader->load($_FILES['upload_file']['tmp_name']);
+            $sheetData = $spreadsheet->getActiveSheet()->toArray();
+
+
+
+            foreach ($sheetData as $key => $value) {
+                if ($key > 0) {
+                    $shipment_id = $value[1];
+                    $id = $value[0];
+                    $freight_kg = $value[4];
+                    $packing = $value[6];
+                    $special_freight = $value[5];
+                    $insurance = $value[7];
+                    $surcharge = $value[8];
+                    $disc = $value[9] / 100;
+                    $cn = $value[10] / 100;
+                    $specialcn = $value[11];
+                    $others = $value[12];
+                    $so_note = $value[13];
+                    $pic_invoice = $value[14];
+                    $deadline_pic_js = date('Y-m-d', strtotime('+2 days', strtotime(date('Y-m-d'))));
+
+                    $data = array(
+                        'freight_kg' => $freight_kg,
+                        'packing' => $packing,
+                        'special_freight' => $special_freight,
+                        'insurance' => $insurance,
+                        'surcharge' => $surcharge,
+                        'disc' => $disc,
+                        'cn' => $cn,
+                        'specialcn' => $specialcn,
+                        'others' => $others,
+                        'so_note' => $so_note,
+                        'pic_invoice' => $pic_invoice,
+                        'status_so' => 1,
+                        'deadline_pic_js' => $deadline_pic_js,
+                    );
+                    $updateHarga = $this->db->update('tbl_shp_order', $data, ['id' => $id]);
+                    if ($updateHarga) {
+                        $dataLock = array(
+                            'lock' => 1,
+                            'status_approve' => 1,
+                            'submitso_at' => date('Y-m-d H:i:s')
+                        );
+                        $updateDataLock = $this->db->update('tbl_so', $dataLock, ['id_so' => $this->input->post('id_so')]);
+                        if ($updateDataLock) {
+                            $data = array(
+                                'id_so' => $this->input->post('id_so'),
+                                'approve_manager' => $this->session->userdata('id_user'),
+                                'created_at_manager' => date('Y-m-d H:i:s'),
+                            );
+                            $insertApproveSo = $this->db->insert('tbl_approve_so', $data);
+                            if (!$insertApproveSo) {
+                                throw new Exception('Gagal insert approve so');
+                            }
+                        } else {
+                            throw new Exception('Gagal update data lock');
+                        }
+                    } else {
+                        throw new Exception('Gagal update harga');
+                    }
+                }
+            }
+            $this->db->trans_complete();
+            if ($this->db->trans_status() === FALSE) {
+                throw new Exception('Transaction failed');
+            } else {
+                $response = array('status' => 'success', 'message' => 'Berhasil diupdate');
+            }
+        } catch (Exception $e) {
+            $this->db->trans_rollback();
+            $response = array('status' => 'error', 'message' => $e->getMessage());
+        }
+
+        if ($response['status'] == 'success') {
+            $this->session->set_flashdata('message', 'Berhasil diupdate');
+            redirect('sales/salesOrder/detail/' . $this->input->post('id_so'));
+        } else {
+            $this->session->set_flashdata('message', $response['message']);
+            redirect('sales/salesOrder/detail/' . $this->input->post('id_so'));
+        }
+    }
+
+
 
     public function import()
     {
@@ -1959,4 +2089,138 @@ class SalesOrder extends CI_Controller
     //     $writer->save('php://output');
     //     exit;
     // }
+
+    // getAlamatShipperPtp
+    public function getAlamatShipperPtp()
+    {
+        $id = $this->input->post('id');
+        $data = $this->db->get_where('customer_ptp', ['id_customer_ptp' => $id])->row_array();
+        echo json_encode($data);
+    }
+
+    public function addPtpRequest()
+    {
+
+        $shipper = $this->db->get_where('customer_ptp', ['id_customer_ptp' => $this->input->post('shipper')])->row_array();
+        $destination = $this->db->get_where('city_ptp', ['id_city_ptp' => $this->input->post('destination')])->row_array();
+        $airlines = $this->db->get_where('airlines_ptp', ['id_airlines' => $this->input->post('via')])->row_array();
+
+        $id_atasan = $this->db->get_where('tb_user', ['id_user' => $this->session->userdata('id_user')])->row_array();
+        $data = array(
+            'tgl_pickup' => date('Y-m-d', strtotime($this->input->post('tgl_pickup'))),
+            'shipper' => strtoupper($shipper['nama_customer'].' ( VIA '.$airlines['name_airlines'].')'),
+            'pu_moda' => 'Granmax',
+            'pu_poin' => strtoupper('BANDARA CGK'),
+            'destination' => strtoupper($destination['name']),
+            'time' => date('H:i:s', strtotime($this->input->post('tgl_pickup'))),
+            'koli' => $this->input->post('koli'),
+            'kg' => $this->input->post('kg'),
+            'type' => 0,
+            'commodity' => $this->input->post('commodity'),
+            'service' => 'Port to Port Service',
+            'note' => $this->input->post('note'),
+            'shipper_address' => $shipper['address'] . ' ' . $shipper['city'] . ' ' . $shipper['state'],
+            'consigne' => $this->input->post('consignee'),
+            'consigne_address' => $this->input->post('address_consignee'),
+            'payment' => 'CREDIT',
+            'packing' => 'NULL',
+            'is_incoming' => 0,
+            'id_sales' => $this->session->userdata('id_user'),
+            'id_atasan_sales' => $id_atasan['id_atasan'],
+            'is_ptp' => 1,
+            'id_city_ptp' => $this->input->post('destination'),
+            'id_airlines' => $this->input->post('via'),
+            'id_customer_ptp' => $this->input->post('shipper'),
+        );
+        $id_atasan = $this->session->userdata('id_atasan');
+        // kalo dia atasan
+        if ($id_atasan == 0 || $id_atasan == NULL) {
+            $data_approve = array(
+                'status_approve' => 1,
+            );
+            $data = array_merge($data, $data_approve);
+        } else {
+            $data_approve = array(
+                'status_approve' => 0,
+            );
+            $data = array_merge($data, $data_approve);
+        }
+        // var_dump($data);
+        // die;
+
+        $insert =  $this->db->insert('tbl_so', $data);
+        $id_so = $this->db->insert_id();
+        // var_dump($insert);
+        // die;
+        if ($insert) {
+            $doReqPickup = $this->input->post('doReqPickup');
+            if (sizeof($doReqPickup) != 0) {
+                for ($i = 0; $i < sizeof($doReqPickup); $i++) {
+
+                    $dataDo = [
+                        'do' => $doReqPickup[$i],
+                        'id_so' => $id_so,
+                    ];
+                    $this->db->insert('do_requestpickup', $dataDo);
+                }
+            }
+
+
+            $sales = $this->session->userdata('nama_user');
+
+
+
+            $pesanDestination = "dengan tujuan *" . strtoupper($destination['name']) . "*";
+
+
+            $pesanPickUp = "dan pick up di *BANDARA CGK*";
+            $pesan = "Hallo Cs dan Ops, ada pickup dari *" . $shipper['nama_customer'] . "* $pesanDestination $pesanPickUp *PORT TO PORT SERVICE* tanggal *" . date('Y-m-d', strtotime($this->input->post('tgl_pickup'))) . "* jam *" . date('H:i:s', strtotime($this->input->post('tgl_pickup'))) . "* dengan jenis barang " . $this->input->post('commodity') . ". Catatan : " . $this->input->post('note') . ". *Sales : $sales*";
+            // kirim wa
+            $this->wa->pickup('+6285697780467', "$pesan"); //Nomor Norman IT
+            $this->wa->pickup('+6281293753199', "$pesan"); //Nomor Bu Lili CS
+            $this->wa->pickup('+6285894438583', "$pesan"); //Mba Yunita  CS
+            $this->wa->pickup('+6281212603705', "$pesan"); //Mas Ali OPS
+            $this->wa->pickup('+6281398433940', "$pesan"); //Sarwan OPS
+
+
+
+            $this->session->set_flashdata('message', '<div class="alert
+                    alert-success" role="alert">Success</div>');
+            redirect('sales/salesOrder');
+        } else {
+            $this->session->set_flashdata('message', '<div class="alert
+                    alert-danger" role="alert">Failed</div>');
+            redirect('sales/salesOrder/add');
+        }
+    }
+
+    // getDestinationPtp
+    public function getDestinationPtp()
+    {
+        $id_airlines = $this->input->post('id_airlines');
+        $data = $this->db->query("SELECT a.id_city_ptp,b.name FROM sell_ptp a JOIN city_ptp b ON a.id_city_ptp=b.id_city_ptp WHERE a.id_airlines='$id_airlines' AND a.is_deleted = 0 GROUP BY a.id_city_ptp ")->result_array();
+        echo json_encode($data);
+    } // getListVehicle
+    public function getListVehicle()
+    {
+
+        $listVehicle = $this->order->getListVehicle();
+        echo $listVehicle;
+    }
+
+    public function getLocationVehicle()
+    {
+        $device_id = $this->input->post('device_id');
+        $location = $this->order->getLocationVehicle($device_id);
+        echo $location;
+    }
+
+    public function getLocation()
+    {
+        $data = $this->order->getCoordinateLocation('pt transtama logistics express jalan penjernihan 2 jakarta pusat, jakarta');
+        var_dump($data);
+        
+    }
+
+
 }

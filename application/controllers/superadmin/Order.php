@@ -207,6 +207,17 @@ class Order extends CI_Controller
         $params['savename'] = FCPATH . "uploads/qrcode/" . $id . '.png';
         $this->ciqrcode->generate($params);
     }
+
+    public function soBackToDriver($id_so)
+    {
+        $data = [
+            'status_pickup' => 3,
+        ];
+        $this->db->update('tbl_so', $data, ['id_so' => $id_so]);
+        $this->session->set_flashdata('message', '<div class="alert
+                    alert-success" role="alert">Success</div>');
+        redirect('superadmin/salesOrder/detail/' . $id_so);
+    }
 	
     public function detail($id)
     {
@@ -259,7 +270,7 @@ class Order extends CI_Controller
         }
     }
 
-    public function deleteResi()
+     public function deleteResi()
     {
         $this->db->trans_start();
         try {
@@ -269,6 +280,8 @@ class Order extends CI_Controller
                 'deleted' => 1,
                 'reason_delete' => $this->input->post('reason_delete'),
                 'status_so' => 0,
+                'deleted_at' => date('Y-m-d H:i:s'),
+                'deleted_by' => $this->session->userdata('id_user'),
             ];
             $delete = $this->db->update('tbl_shp_order', $data, ['shipment_id' => $shipment_id]);
             if ($delete) {

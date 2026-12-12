@@ -63,6 +63,94 @@ class Order extends CI_Controller
         $data['p'] = $this->order->order($id)->row_array();
         $this->backend->display('cs/v_edit_order_dua', $data);
     }
+    public function deleteResi()
+    {
+        $this->db->trans_start();
+        try {
+            $shipment_id = $this->input->post('shipment_id');
+
+            $data = [
+                'deleted' => 1,
+                'reason_delete' => $this->input->post('reason_delete'),
+                'status_so' => 0,
+                'deleted_at' => date('Y-m-d H:i:s'),
+                'deleted_by' => $this->session->userdata('id_user'),
+            ];
+            $delete = $this->db->update('tbl_shp_order', $data, ['shipment_id' => $shipment_id]);
+            if ($delete) {
+                $response = [
+                    'status' => 'success',
+                    'message' => 'Resi berhasil dihapus',
+                ];
+            } else {
+                throw new Exception('Gagal menghapus resi');
+            }
+            $this->db->trans_complete();
+
+            if ($this->db->trans_status() === FALSE) {
+                throw new Exception('Gagal menghapus resi');
+            } else {
+                $response = [
+                    'status' => 'success',
+                    'message' => 'Resi berhasil dihapus',
+                ];
+            }
+        } catch (Exception $e) {
+            $this->db->trans_rollback();
+            $response = [
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ];
+        }
+        echo json_encode($response);
+    }
+
+    public function restoreResi()
+    {
+        $this->db->trans_start();
+        try {
+            $shipment_id = $this->input->post('shipment_id');
+            $shipment = $this->db->get_where('tbl_shp_order', ['shipment_id' => $shipment_id])->row_array();
+            if (!$shipment || $shipment['deleted'] == 0) {
+                throw new Exception('Resi tidak ditemukan atau tidak dalam status terhapus');
+            }
+            
+
+            $data = [
+                'deleted' => 0,
+                'reason_delete' => null,
+                'status_so' => 1,
+                'deleted_at' => null,
+                'deleted_by' => $this->session->userdata('id_user'),
+            ];
+            $delete = $this->db->update('tbl_shp_order', $data, ['shipment_id' => $shipment_id]);
+            if ($delete) {
+                $response = [
+                    'status' => 'success',
+                    'message' => 'Resi berhasil dipulihkan',
+                ];
+            } else {
+                throw new Exception('Gagal memulihkan resi');
+            }
+            $this->db->trans_complete();
+
+            if ($this->db->trans_status() === FALSE) {
+                throw new Exception('Gagal memulihkan resi');
+            } else {
+                $response = [
+                    'status' => 'success',
+                    'message' => 'Resi berhasil dipulihkan',
+                ];
+            }
+        } catch (Exception $e) {
+            $this->db->trans_rollback();
+            $response = [
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ];
+        }
+        echo json_encode($response);
+    }
 
     function view_data_query()
     {
@@ -305,12 +393,12 @@ class Order extends CI_Controller
         $bulan = $this->input->post('bulan');
         $tahun = $this->input->post('tahun');
         $order = $this->pengajuan->getLaporanTransaksiFilter1($bulan, $tahun);
-        
+
         $data['bulan'] = $bulan;
         $data['tahun'] = $tahun;
         $data['title'] = "Laporan Order Tahun $tahun Bulan $bulan";
         $data['order'] = $order->result_array();
-      
+
 
         // Display the view with the data
         $this->backend->display('cs/v_report_filter', $data);
@@ -354,11 +442,37 @@ class Order extends CI_Controller
 
         // Header
         $headers = [
-            'NO', 'DATE', 'SHIPMENT ID', 'NO DO/DN', 'NO SO/PO', 'STP', 'CUSTOMER', 'CONSIGNEE', 'DEST', 'SERVICE',
-            'COMM', 'COLLY', 'WEIGHT', 'SPECIAL WEIGHT', 'PETUGAS PICKUP', 'NO FLIGHT', 'NO SMU', 'TANGGAL DITERIMA',
-            'STATUS DELIVERY', 'LEADTIME', 'REALISASI LEADTIME', 'STATUS POD', 'LEADTIME KPI SCORE',
-            'REALISASI LEADTIME AGEN DAERAH', 'KPI LEADTIME AGEN DAERAH', 'TANGGAL PENGISIAN NAMA PENERIMA',
-            'REALISASI LEADTIME INPUT NAMA PENERIMA', 'KPI LEADTIME INPUT NAMA PENERIMA', 'KASUS', 'MILESTONE DIBUAT'
+            'NO',
+            'DATE',
+            'SHIPMENT ID',
+            'NO DO/DN',
+            'NO SO/PO',
+            'STP',
+            'CUSTOMER',
+            'CONSIGNEE',
+            'DEST',
+            'SERVICE',
+            'COMM',
+            'COLLY',
+            'WEIGHT',
+            'SPECIAL WEIGHT',
+            'PETUGAS PICKUP',
+            'NO FLIGHT',
+            'NO SMU',
+            'TANGGAL DITERIMA',
+            'JAM DITERIMA',
+            'STATUS DELIVERY',
+            'LEADTIME',
+            'REALISASI LEADTIME',
+            'STATUS POD',
+            'LEADTIME KPI SCORE',
+            'REALISASI LEADTIME AGEN DAERAH',
+            'KPI LEADTIME AGEN DAERAH',
+            'TANGGAL PENGISIAN NAMA PENERIMA',
+            'REALISASI LEADTIME INPUT NAMA PENERIMA',
+            'KPI LEADTIME INPUT NAMA PENERIMA',
+            'KASUS',
+            'MILESTONE DIBUAT'
         ];
         $sheet->fromArray([$headers], null, 'A1');
 
@@ -378,10 +492,18 @@ class Order extends CI_Controller
             $tracking_date = $tracking_data['created_at'] ?? '';
             $tracking_update = $tracking_data['update_at'] ?? '';
 
+            if ($row['tgl_diterima'] != null) {
+                $tracking_time = $tracking_data['time'] ?? '';
+            }
+
+
+
+
             // Optimasi tanggal diterima
             if (empty($row['tgl_diterima']) && strpos($tracking_status, 'Diterima') !== false) {
                 $row['tgl_diterima'] = $tracking_date;
             }
+
 
             // Hitung leadtime
             $leadtime = empty($row['tgl_diterima']) ? 0 : round(abs(strtotime($row['tgl_diterima']) - strtotime($row['tgl_pickup'])) / 86400);
@@ -395,14 +517,40 @@ class Order extends CI_Controller
 
             // Mark shipper jika ada
             $mark = !empty($row["mark_shipper"]) ? ' (' . $row["mark_shipper"] . ')' : '';
-            $commodity = !empty($row["pu_commodity"]) ?   $row["pu_commodity"]  :  $row["commodity"] ;
+            $commodity = !empty($row["pu_commodity"]) ?   $row["pu_commodity"]  :  $row["commodity"];
 
             $dataRows[] = [
-                $no++, $row['tgl_pickup'], $shipment_id, $no_do, $no_so, $row['no_stp'],
-                $row['shipper'] . $mark, $row['consigne'], $row['tree_consignee'],
-                $row['service_name'], $commodity, $row['koli'], $row['berat_js'],
-                $row['berat_msr'], $row['nama_user'], $row['no_flight'], $row['no_smu'],
-                $row['tgl_diterima'], $tracking_status, '', $leadtime, $pod, '', '', '', '', '', '', '', $tracking_update
+                $no++,
+                $row['tgl_pickup'],
+                $shipment_id,
+                $no_do,
+                $no_so,
+                $row['no_stp'],
+                $row['shipper'] . $mark,
+                $row['consigne'],
+                $row['tree_consignee'],
+                $row['service_name'],
+                $commodity,
+                $row['koli'],
+                $row['berat_js'],
+                $row['berat_msr'],
+                $row['nama_user'],
+                $row['no_flight'],
+                $row['no_smu'],
+                $row['tgl_diterima'],
+                $tracking_time,
+                $tracking_status,
+                '',
+                $leadtime,
+                $pod,
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                $tracking_update
             ];
         }
 

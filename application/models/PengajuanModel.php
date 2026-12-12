@@ -40,6 +40,7 @@ class PengajuanModel extends CI_Model
         $this->db->where('a.id_so', $id_so);
         $this->db->where_in('b.prefix', ['CHA', 'SDS']);
         $this->db->where('a.is_jabodetabek', 1);
+		 $this->db->where('a.deleted', 0);
         return $this->db->get();
     }
 
@@ -51,6 +52,7 @@ class PengajuanModel extends CI_Model
         $this->db->where('a.id_so', $id_so);
         $this->db->where_in('b.prefix', ['CHA', 'SDS']);
         $this->db->where('a.is_jabodetabek', 2);
+		 $this->db->where('a.deleted', 0);
         return $this->db->get();
     }
 
@@ -61,6 +63,7 @@ class PengajuanModel extends CI_Model
         $this->db->join('tb_service_type AS b', 'a.service_type = b.code');
         $this->db->where('a.id_so', $id_so);
         $this->db->where_in('b.prefix', ['REG', 'AIR']);
+		 $this->db->where('a.deleted', 0);
         return $this->db->get();
     }
 
@@ -74,6 +77,7 @@ class PengajuanModel extends CI_Model
         } else {
             $this->db->where('a.id', $id);
         }
+		 $this->db->where('a.deleted', 0);
         return $this->db->get();
     }
     public function getLastTracking($shipmnent_id)
@@ -101,7 +105,7 @@ class PengajuanModel extends CI_Model
     {
         if (empty($shipment_ids)) return [];
 
-        $result = $this->db->select('shipment_id, status, created_at, update_at')
+        $result = $this->db->select('shipment_id, status, created_at, update_at,time')
             ->from('tbl_tracking_real')
             ->where_in('shipment_id', $shipment_ids)
             ->order_by('id_tracking', 'DESC')

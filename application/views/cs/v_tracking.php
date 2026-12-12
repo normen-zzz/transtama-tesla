@@ -54,31 +54,53 @@
 									<span class="fa fa-plus">
 									</span> Add Status</a>
 
+								<?php if ($shipment['deleted'] != 1) {
+									if ($this->session->userdata('id_role') == 3) {
+								?>
+										<!-- button modal delete  -->
 
-								<table class="table table-bordered">
-									<tr>
-										<td>Status</td>
-										<td>Date</td>
-										<td>Time</td>
-										<td>Action</td>
-									</tr>
-									<tbody id="dataTracking">
-										<tr>
-											<td colspan="4">No Data</td>
-										</tr>
-									</tbody>
-								</table>
-
+										<!-- <button type="button" class="btn btn-sm text-light mb-1 modalDeleteResi" data-toggle="modal" data-target="#modalDeleteResi" style="background-color: #9c223b;" data-shipment_id="<?= $shipment_id ?>">
+											<span class="fa fa-trash">
+											</span> Delete Shipment</button> -->
+									<?php }
+								} else { ?>
+									<!-- deleted by  -->
+									<!-- <div class="alert alert-danger" role="alert">
+										Shipment Deleted<br>
+										Reason : <?= $shipment['reason_delete'] ?> -->
 							</div>
 
+						<?php } ?>
+
+						<div id="buttonDeleteResi">
+
 						</div>
+
+
+						<table class="table table-bordered">
+							<tr>
+								<td>Status</td>
+								<td>Date</td>
+								<td>Time</td>
+								<td>Action</td>
+							</tr>
+							<tbody id="dataTracking">
+								<tr>
+									<td colspan="4">No Data</td>
+								</tr>
+							</tbody>
+						</table>
+
+						</div>
+
 					</div>
-					<!-- /.card-body -->
 				</div>
-				<!-- /.card -->
+				<!-- /.card-body -->
 			</div>
+			<!-- /.card -->
 		</div>
-		<!-- /.row -->
+	</div>
+	<!-- /.row -->
 
 	</div>
 	<!--/. container-fluid -->
@@ -199,6 +221,39 @@
 	</div>
 	<!-- /.modal-dialog -->
 </div>
+
+<!-- modalDeleteResi -->
+<div class="modal fade" id="modalDeleteResi">
+	<div class="modal-dialog modal-sm">
+		<form id="formDeleteResi">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h4 class="modal-title">Delete Shipment <p id="no_resi"></p>
+					</h4>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+						<span aria-hidden="true">&times;</span></button>
+				</div>
+				<div class="modal-body">
+
+					<div class="form-group">
+						<label for="exampleInputEmail1">reason + request by</label>
+						<input type="text" class="form-control" name="shipment_id" id="shipment_idDelete" hidden>
+						<textarea class="form-control" name="reason_delete" id="reason" rows="3" placeholder="Enter ..." required></textarea>
+					</div>
+
+				</div>
+				<div class="modal-footer justify-content-between">
+					<button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+					<button type="submit" class="btn btn-primary">Delete</button>
+
+				</div>
+			</div>
+		</form>
+		<!-- /.modal-content -->
+	</div>
+	<!-- /.modal-dialog -->
+</div>
+
 
 <script>
 	$(document).ready(function() {
@@ -429,6 +484,9 @@
 		});
 
 		$html = '';
+		// Show loading animation in table
+		$('#dataTracking').html('<tr><td colspan="4" class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading...</td></tr>');
+
 		$.ajax({
 			url: '<?= base_url('cs/SalesOrder/getDataTracking') ?>',
 			type: 'POST',
@@ -449,7 +507,7 @@
 					$html += '<td><button type="button" class="btn btn-danger btn-sm deleteTracking" data-id_tracking="' + value.id_tracking + '">Delete</button></td>';
 					$html += '</tr>';
 				});
-				
+
 
 				$('#dataTracking').html($html);
 				// swal close
@@ -457,6 +515,7 @@
 
 			},
 			error: function() {
+				$('#dataTracking').html('<tr><td colspan="4" class="text-center">No Data</td></tr>');
 				Swal.fire({
 					icon: 'error',
 					title: 'Oops... DATA TIDAK TERSEDIA',
@@ -493,6 +552,14 @@
 					$('#id_userAdd').val(response.id_user);
 					$('#shipment_idAdd').val(response.shipment_id);
 					$('.nama_driver').html(response.nama_driver);
+					// add button delete if not deleted di buttonDeleteResi
+					if (response.deleted != 1 && <?= $this->session->userdata('id_role') == 3 ? 'true' : 'false' ?>) {
+						$('#buttonDeleteResi').html('<button type="button" class="btn btn-sm text-light mb-1 modalDeleteResi" data-toggle="modal" data-target="#modalDeleteResi" style="background-color: #9c223b;" data-shipment_id="' + response.shipment_id + '"><span class="fa fa-trash"></span> Delete Shipment</button>');
+					} else if (response.deleted == 1) {
+						$('#buttonDeleteResi').html('<div class="alert alert-danger" role="alert">Shipment Deleted<br>Reason : ' + response.reason_delete + '</div>');
+					} else {
+						$('#buttonDeleteResi').html('');
+					}
 					Swal.close();
 				}
 			}
@@ -588,6 +655,95 @@
 					}
 				});
 			}
+		});
+	});
+</script>
+
+
+<script>
+	// .modalDeleteResi - using event delegation for dynamically created buttons
+	$(document).ready(function() {
+		$(document).on('click', '.modalDeleteResi', function() {
+			var shipment_id = $(this).data('shipment_id'); // Mendapatkan ID dari atribut data-id tombol yang diklik
+			$('#shipment_idDelete').val(shipment_id);
+			$('#no_resi').text(shipment_id);
+		});
+	});
+	// formDeleteResi
+	$(document).ready(function() {
+		$('#formDeleteResi').submit(function(e) {
+			e.preventDefault(); // Mencegah pengiriman form default
+
+			var formData = $(this).serialize(); // Mengambil data form
+			// swal confirm 
+			Swal.fire({
+				title: "Are you sure?",
+				text: "You won't be able to recover this shipment!",
+				icon: "warning",
+				showCancelButton: true,
+				confirmButtonColor: '#d33',
+				confirmButtonText: 'Yes, delete it!'
+			}).then((result) => {
+				if (result.isConfirmed) {
+					// swal loading 
+					Swal.fire({
+						title: "Deleting...",
+						text: "Please wait.",
+						icon: "info",
+						showConfirmButton: false,
+						allowOutsideClick: false,
+						allowEscapeKey: false,
+						didOpen: () => {
+							Swal.showLoading();
+						}
+					});
+					$.ajax({
+						url: '<?php echo base_url("cs/order/deleteResi"); ?>',
+						type: 'POST',
+						data: formData,
+						success: function(response) {
+							response = JSON.parse(response);
+							if (response.status === 'success') {
+								Swal.fire({
+									title: "Success",
+									text: "Shipment deleted successfully.",
+									icon: "success",
+									showConfirmButton: true
+								}).then((result) => {
+									// close modal modalDeleteResi
+									$('#modalDeleteResi').modal('hide');
+									if (result.isConfirmed) {
+										var reason = $('#reason').val();
+											$('#buttonDeleteResi').html('<div class="alert alert-danger" role="alert">Shipment Deleted<br>Reason : ' + reason + '</div>');
+											// reset formDeleteResi
+											$('#formDeleteResi')[0].reset();
+										
+
+										
+									}
+								});
+							} else {
+								Swal.fire({
+									title: "Error",
+									text: response.message,
+									icon: "error",
+									timer: 2000,
+									showConfirmButton: false
+								});
+							}
+							// swal confirm success
+						},
+						error: function() {
+							Swal.fire({
+								title: "Error",
+								text: "Error deleting shipment.",
+								icon: "error"
+							});
+						}
+					});
+				}
+			});
+
 		});
 	});
 </script>

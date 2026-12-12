@@ -211,7 +211,7 @@ class Ap extends CI_Controller
 				$nama_user = $this->session->userdata('nama_user');
 				$link = "https://tesla-smartwork.transtama.com/approval/detailCs/$no_ap";
 				$pesan = "Hallo, ada pengajuan Ap No. *$no_ap* Oleh *$nama_user*  Dengan Tujuan *$purpose* Tanggal *$date*. Silahkan Approve Melalu Link Berikut : $link . Terima Kasih";
-				// no mba lili
+				
 				// kalo dia jabatannya sm
 				if ($id_jabatan == 10) {
 					$this->wa->pickup('+6289629096425', "$pesan");
@@ -223,13 +223,12 @@ class Ap extends CI_Controller
 						$linksm = "https://jobsheet.transtama.com/approval/detail/$no_ap";
 						$pesansm = "Hallo, ada pengajuan Ap Oleh *$nama_user* No. *$no_ap* Dengan Tujuan *$purpose* Tanggal *$date*. Silahkan approve melalui link berikut : $linksm . Terima Kasih";
 						// no pak sam
-						$this->wa->pickup('+6281808008082', "$pesansm");
+						//$this->wa->pickup('+6281808008082', "$pesansm");
 
 						//Norman
 						$this->wa->pickup('+6285697780467', "$pesansm");
 					} else {
-						$this->wa->pickup('+6281293753199', "$pesan");
-
+						
 						//Norman
 						$this->wa->pickup('+6285697780467', "$pesan");
 					}
@@ -363,7 +362,7 @@ class Ap extends CI_Controller
 			// echo "<li><a href='whatsapp://send?text=$actual_link'>Share</a></li>";
 			$pesan = "Hallo, ada pengajuan Ap No. *$no_ap* Dengan Tujuan *$purpose* Tanggal *$date*. Silahkan approve melalui link berikut : $link . Terima Kasih";
 			// no pak sam
-			$this->wa->pickup('+6281808008082', "$pesan");
+			//$this->wa->pickup('+6281808008082', "$pesan");
 
 			//Norman
 			$this->wa->pickup('+6285697780467', "$pesan");
