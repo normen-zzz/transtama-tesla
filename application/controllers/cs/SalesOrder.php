@@ -310,6 +310,8 @@ class SalesOrder extends CI_Controller
                 $flag = 7;
             } elseif ($status == 'Paket Telah Keluar Dari Hub CGK' || $status == 'Paket Telah Keluar Dari Hub Jakarta Utara') {
                 $flag = 8;
+            } elseif ($status == 'Paket telah keluar dari gudang narogongPaket telah keluar dari gudang narogong') {
+                $flag = 9;
             }
 
             $id_so = $this->input->post('id_so');

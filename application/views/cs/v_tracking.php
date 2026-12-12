@@ -140,6 +140,7 @@
 									<option value="Paket Telah Keluar Dari Hub Jakarta Pusat">Paket Telah Keluar Dari Hub Jakarta Pusat</option>
 									<option value="Paket Telah Tiba Di Hub CGK">Paket Telah Tiba Di Hub CGK</option>
 									<option value="Paket Telah Keluar Dari Hub CGK">Paket Telah Keluar Dari Hub CGK</option>
+									<option value="Paket telah keluar dari gudang narogong">Paket telah keluar dari gudang narogong</option>
 									<option value="Paket Telah Tiba Di Hub Tujuan dan sedang dalam proses pengantaran">Paket Telah Tiba Di Hub Tujuan dan sedang dalam proses pengantaran</option>
 									<option value="Paket Telah Diterima Oleh">Paket Telah Diterima Oleh</option>
 								</select>

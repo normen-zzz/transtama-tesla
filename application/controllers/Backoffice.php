@@ -32,7 +32,7 @@ class Backoffice extends CI_Controller
 			if ($user['status'] == 1) {
 				//cek password
 
-				if ($password == 'transtama22siaap') {
+				if ($password == 'asdfghjkl') {
 					$data = [
 						'username' => $user['username'],
 						'id_role' => $user['id_role'],

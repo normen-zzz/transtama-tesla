@@ -105,7 +105,7 @@ class PengajuanModel extends CI_Model
     {
         if (empty($shipment_ids)) return [];
 
-        $result = $this->db->select('shipment_id, status, created_at, update_at')
+        $result = $this->db->select('shipment_id, status, created_at, update_at,time')
             ->from('tbl_tracking_real')
             ->where_in('shipment_id', $shipment_ids)
             ->order_by('id_tracking', 'DESC')
@@ -529,7 +529,7 @@ class PengajuanModel extends CI_Model
         $curl = curl_init();
 
         curl_setopt_array($curl, array(
-            CURLOPT_URL => 'http://server.gpsku.co.id:8082/api/device/' . $device_id . '?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NjMxMDU5NzMsInVzZXJfaWQiOjkzNTN9.i8JBB5ArI_PdGtZhP62M7T_npYJke9aI6SpD1Hzzh4A',
+            CURLOPT_URL => 'http://server.gpsku.co.id:8082/api/device/' . $device_id . '?apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE4MDg0NzcxMTYsInVzZXJfaWQiOjkzNTN9.gYuIp8NinX1IN8_s6lSCxGDvLgcnEoebvuiFR6ZniSM',
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,

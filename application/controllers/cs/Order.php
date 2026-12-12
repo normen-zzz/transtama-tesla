@@ -105,53 +105,6 @@ class Order extends CI_Controller
         echo json_encode($response);
     }
 
-    public function restoreResi()
-    {
-        $this->db->trans_start();
-        try {
-            $shipment_id = $this->input->post('shipment_id');
-            $shipment = $this->db->get_where('tbl_shp_order', ['shipment_id' => $shipment_id])->row_array();
-            if (!$shipment || $shipment['deleted'] == 0) {
-                throw new Exception('Resi tidak ditemukan atau tidak dalam status terhapus');
-            }
-            
-
-            $data = [
-                'deleted' => 0,
-                'reason_delete' => null,
-                'status_so' => 1,
-                'deleted_at' => null,
-                'deleted_by' => $this->session->userdata('id_user'),
-            ];
-            $delete = $this->db->update('tbl_shp_order', $data, ['shipment_id' => $shipment_id]);
-            if ($delete) {
-                $response = [
-                    'status' => 'success',
-                    'message' => 'Resi berhasil dipulihkan',
-                ];
-            } else {
-                throw new Exception('Gagal memulihkan resi');
-            }
-            $this->db->trans_complete();
-
-            if ($this->db->trans_status() === FALSE) {
-                throw new Exception('Gagal memulihkan resi');
-            } else {
-                $response = [
-                    'status' => 'success',
-                    'message' => 'Resi berhasil dipulihkan',
-                ];
-            }
-        } catch (Exception $e) {
-            $this->db->trans_rollback();
-            $response = [
-                'status' => 'error',
-                'message' => $e->getMessage(),
-            ];
-        }
-        echo json_encode($response);
-    }
-
     function view_data_query()
     {
         $query  = "SELECT a.tgl_pickup,a.shipper,a.consigne,a.shipment_id,a.created_at,a.id_so,a.id, b.nama_user FROM tbl_shp_order a JOIN tb_user b ON a.id_user=b.id_user";
