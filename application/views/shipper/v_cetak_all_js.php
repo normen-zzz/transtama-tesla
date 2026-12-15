@@ -88,9 +88,9 @@ td{color:#000;word-wrap:break-word;padding:0}
                 </tr>
             </table>
 
-            <table>
+            <table style="table-layout:fixed">
                 <tr>
-                    <td class="fs-body" style="border-top:1px solid #000;border-bottom:1px solid #000;padding:.1em .3em;">DO Number : <?= $order['no_do'] ?></td>
+                    <td class="fs-body" style="border-top:1px solid #000;border-bottom:1px solid #000;padding:.1em .3em;word-break:break-all;overflow-wrap:anywhere;">DO Number : <?= $order['no_do'] ?></td>
                 </tr>
             </table>
 

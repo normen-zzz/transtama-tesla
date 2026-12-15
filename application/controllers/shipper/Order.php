@@ -1592,69 +1592,32 @@ class Order extends CI_Controller
 
     public function printAll($id)
     {
-        // Set memory limit to handle PDF generation
-        ini_set('memory_limit', '256M');
-
-        // Configure mPDF with optimized settings
-        $mpdf = new \Mpdf\Mpdf([
-            'mode' => 'utf-8',
-            'format' => [74, 105],
-            'margin_top' => 15,
-            'margin_left' => 5,
-            'margin_right' => 10,
-            'margin_bottom' => 5,
-            'tempDir' => sys_get_temp_dir(), // Use system temp directory
-        ]);
-
-        // Move query to model for better organization
-        $data['orders'] = $this->getShipmentData($id);
-
-        // Get type information once instead of in the view
-        $data['is_type_1'] = $this->isType1($id);
-
-        // Render view with data and pass to PDF
-        $viewOutput = $this->load->view('shipper/v_cetak_all', $data, TRUE);
-        $mpdf->WriteHTML($viewOutput);
-        $mpdf->Output();
-    }
-
-    /**
-     * Get shipment data with optimized query
-     */
-    private function getShipmentData($id)
-    {
-        $this->db->select('a.berat_js, a.shipment_id, a.id_so, a.shipper, 
-                      a.tree_shipper, a.tree_consignee, a.consigne, a.destination, 
-                      a.city_consigne, a.state_consigne, a.city_shipper, a.koli, 
-                      a.is_weight_print, a.state_shipper, a.signature, a.created_at, 
-                      a.sender, a.tgl_pickup, b.service_name, b.prefix, 
-                      COALESCE(GROUP_CONCAT(c.no_do), "") AS no_do');
+        $this->db->select('a.berat_js,a.shipment_id,a.id_so,a.shipper,a.tree_shipper,a.tree_consignee,a.consigne,a.destination,a.city_consigne,a.state_consigne,a.city_shipper,a.koli,a.is_weight_print,a.state_shipper,a.signature,a.created_at,a.sender,a.tgl_pickup, b.service_name, b.prefix');
         $this->db->from('tbl_shp_order a');
-        $this->db->join('tb_service_type b', 'a.service_type=b.code');
-        $this->db->join('tbl_no_do c', 'a.shipment_id= c.shipment_id', 'left');
+        $this->db->join('tb_service_type b', 'a.service_type=b.code', 'left');
         $this->db->where('a.id_so', $id);
         $this->db->where('a.deleted', 0);
-        $this->db->group_by('a.shipment_id');
+        $data['orders'] = $this->db->get()->result_array();
 
-        // Add index hints if your database supports it
-        // $this->db->_protect_identifiers = false;
-        // $this->db->from('tbl_shp_order a USE INDEX (idx_id_so)');
-        // $this->db->_protect_identifiers = true;
+        // Tanpa GROUP BY/GROUP_CONCAT: aman di MySQL 5.7 ONLY_FULL_GROUP_BY
+        $no_do = array();
+        $shipment_ids = array_column($data['orders'], 'shipment_id');
+        if (!empty($shipment_ids)) {
+            $rows = $this->db->select('shipment_id, no_do')
+                ->where_in('shipment_id', $shipment_ids)
+                ->get('tbl_no_do')
+                ->result_array();
+            foreach ($rows as $row) {
+                $no_do[$row['shipment_id']][] = $row['no_do'];
+            }
+            foreach ($data['orders'] as &$order) {
+                $order['no_do'] = isset($no_do[$order['shipment_id']]) ? implode('/', $no_do[$order['shipment_id']]) : '';
+            }
+            unset($order);
+        }
 
-        return $this->db->get()->result_array();
-    }
-
-    /**
-     * Check if order is type 1 for margin settings
-     */
-    private function isType1($id)
-    {
-        $query = $this->db->select('type')
-            ->from('tbl_so')
-            ->where('id_so', $id)
-            ->get();
-        $result = $query->row_array();
-        return isset($result['type']) && $result['type'] == 1;
+        // Render HTML, barcode & QR digambar di browser (tanpa mPDF)
+        $this->load->view('shipper/v_cetak_all_js', $data);
     }
     public function barcode($id)
     {
